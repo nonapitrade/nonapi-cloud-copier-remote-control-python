@@ -24,7 +24,9 @@ REMOTE_CONTROL_TOKEN = ""  # Generate this 40-character token in Settings panel 
 # Request settings
 TRADING_ACCOUNT_ID = "replace-with-trading-account-id"  # replace with the trading account ID from query_all_trading_accounts.py
 SETTINGS = {"server": "Broker-Demo", "type": "demo"}  # replace with the trading account settings you want to change
-# Editable settings: username, password, server, url, brokerId, type, symbols, enabled.
+# Editable settings: username, password, server, login_url, url, brokerId, type, symbols, enabled.
+# DxTrade/MatchTrader example: SETTINGS = {"login_url": "https://broker.example/"}
+# Their server name is derived from login_url. The url field is for TradeLocker.
 # Omitted settings and an empty password keep their saved values.
 # The platform, account login/name, and account ID cannot be changed.
 
