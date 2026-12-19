@@ -3,8 +3,8 @@
 https://nonapicopier.com
 
 Use Python to query and control a running Nonapi Cloud Copier over HTTPS.
-The copier supports cTrader, MetaTrader 4, MetaTrader 5, TradeLocker, and
-Tradovate. Each Cloud Copier user account has a separate workspace. The examples in
+The copier supports cTrader, DxTrade (DX), MatchTrader (MTR), MetaTrader 4,
+MetaTrader 5, TradeLocker, and Tradovate. Each Cloud Copier user account has a separate workspace. The examples in
 `trading_account/` manage the broker trading accounts in that workspace. Only the Admin
 user account can run the examples in `admin/`, which manage Cloud Copier users.
 In trading requests and responses, the fields `account` and `accounts` refer to trading accounts.
@@ -115,8 +115,9 @@ python trading_account/query_one_trading_account.py
 ```
 
 The list includes paused and disconnected trading accounts and excludes deleted trading accounts.
-Trading account names are strings. Platforms are `MT4`, `MT5`, `cTrader`,
-`TradeLocker`, and `Tradovate`. Operation status is `On` or `Paused`.
+Trading account names are strings. Platforms are `cTrader`, `DxTrade`, `MatchTrader`,
+`MT4`, `MT5`, `TradeLocker`, and `Tradovate`. Use these full platform names in
+requests; `DX` and `MTR` are display labels. Operation status is `On` or `Paused`.
 
 Set `TRADING_ACCOUNT` and optionally `PLATFORM` when querying one trading account.
 It sends `POST /rmi/query_one_account` with a trading account selector like this.
@@ -137,12 +138,39 @@ python trading_account/delete_trading_account.py
 ```
 
 The add example sends `POST /rmi/add_trading_account`. In that script, set
-`TRADING_ACCOUNT`, `BROKER_SERVER`, `BROKER_PASSWORD`, and `TRADING_ACCOUNT_TYPE` for your
-trading account. Set a breakpoint on the `client.request()` line to inspect
+`PLATFORM`, `TRADING_ACCOUNT`, `BROKER_PASSWORD`, and `TRADING_ACCOUNT_TYPE`, plus
+the broker settings for your platform. The default example is MT5.
+Set a breakpoint on the `client.request()` line to inspect
 the payload, then step over it to inspect the result. For MT4 and MT5, the copier
 uses the trading account number in `name` and requires `server`. Other platforms
 use `username`. Use `type` of `demo` or `live`. TradeLocker supports
 `url` and `brokerId`. Tradovate requires the contract list in `symbols`.
+
+For DxTrade and MatchTrader, set `BROKER_USERNAME` to your broker sign-in username
+and `BROKER_LOGIN_URL` to the broker's HTTPS login URL, sent as `login_url`.
+This is separate from `LOGIN_URL`, which is the Cloud Copier's HTTPS address.
+Set `TRADING_ACCOUNT` to the
+broker trading account ID as a string, keeping it separate from the username and
+the copier-generated internal account `id`. Both platforms are hedging-only.
+Their display `server` is derived automatically from `login_url`; enter the broker
+login URL in `login_url`, rather than in `server` or `url`.
+
+DxTrade: set `platform` to `DxTrade` and `name` to the current chart account code
+(`accountCode`) returned during broker login. The code can contain letters or
+numbers. A mismatch fails login without selecting another account.
+
+```json
+{"platform":"DxTrade","name":"YOUR_CHART_ACCOUNT_CODE","username":"YOUR_BROKER_USERNAME","password":"YOUR_BROKER_PASSWORD","login_url":"https://dxtrade.broker.example/","type":"demo"}
+```
+
+MatchTrader: set `platform` to `MatchTrader` and `name` to the trading account ID.
+Use the broker login URL, for example `https://platform.fundingpips.com/`.
+That URL produces a display `server` of `Fundingpips`.
+
+```json
+{"platform":"MatchTrader","name":"YOUR_TRADING_ACCOUNT_ID","username":"YOUR_BROKER_USERNAME","password":"YOUR_BROKER_PASSWORD","login_url":"https://platform.fundingpips.com/","type":"demo"}
+```
+
 The copier returns the new trading account and its ID, and starts connecting it.
 
 The edit example sends `POST /rmi/edit_trading_account`. Set
@@ -157,8 +185,9 @@ in `SETTINGS`.
 |---|---|
 | `username` | String; broker sign-in username for platforms other than MT4/MT5 |
 | `password` | String; broker password, with an empty string keeping the saved password |
-| `server` | String; broker server name, required for MT4/MT5 |
-| `url` | String; broker login URL |
+| `server` | String; broker server name, required for MT4/MT5; derived from `login_url` for DxTrade/MatchTrader |
+| `login_url` | String; broker HTTPS login URL, required for DxTrade/MatchTrader |
+| `url` | String; optional broker URL for TradeLocker |
 | `brokerId` | String; broker ID for TradeLocker |
 | `type` | `demo` or `live` |
 | `symbols` | String; contract list, required for Tradovate |
@@ -171,6 +200,11 @@ existing trading account. `LOGIN_ACCOUNT_ID` identifies the Cloud Copier user
 signing in and is not an editable trading account setting. The response includes
 the saved account without its password. Editing an active account restarts its
 connection with the saved settings.
+
+For example, change a DxTrade or MatchTrader login URL with
+`{"id":"TRADING_ACCOUNT_ID","login_url":"https://broker.example/"}`.
+Account exports and saved workspace data also use `login_url`. Older cloud
+DxTrade/MatchTrader accounts and imports using `url` are migrated automatically.
 
 Set `TRADING_ACCOUNT_ID` from a query response to delete a trading account.
 `POST /rmi/delete_trading_account` takes `{"id":"TRADING_ACCOUNT_ID"}`.
@@ -265,6 +299,8 @@ To query one trading account, POST both `account` and `platform` to
 `/rmi/query_one_account_positions`. Non-Tradovate positions include
 `positionId`, `symbol`, `volume`, `side`, `stopLoss` and `takeProfit`.
 Tradovate uses `symbol`, `volume` and `side`.
+DxTrade and MatchTrader use the non-Tradovate position format. Keep `positionId`
+as the exact string returned by the query; IDs can contain letters and punctuation.
 
 ## Enter, close or modify orders
 
@@ -277,6 +313,8 @@ python trade/order_modify.py
 Set the trading account and platform in the script. These commands are authenticated
 POST requests to `/rmi/order_entry`, `/rmi/order_close`, or
 `/rmi/order_modify`.
+For DxTrade and MatchTrader, use the same scripts with `PLATFORM` set to
+`"DxTrade"` or `"MatchTrader"` and `TRADING_ACCOUNT` set to the account's saved `name`.
 
 - Entry requires `symbol`, `side` (buy or sell), and positive `volume`.
   Supply `stopLoss` and `takeProfit` as needed on supported platforms.
