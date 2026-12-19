@@ -3,7 +3,7 @@
 https://nonapicopier.com
 
 Use Python to query and control a running Nonapi Cloud Copier over HTTPS.
-The copier supports cTrader, DxTrade (DX), MatchTrader (MTR), MetaTrader 4,
+The copier supports cTrader, DxTrade, MatchTrader, MetaTrader 4,
 MetaTrader 5, TradeLocker, and Tradovate. Each Cloud Copier user account has a separate workspace. The examples in
 `trading_account/` manage the broker trading accounts in that workspace. Only the Admin
 user account can run the examples in `admin/`, which manage Cloud Copier users.
